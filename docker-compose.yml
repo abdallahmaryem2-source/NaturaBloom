@@ -1,0 +1,73 @@
+services:
+  catalogue:
+    build: ./catalogue
+    container_name: naturabloom-catalogue
+    ports:
+      - "5001:5000"
+    environment:
+      - DATABASE_PATH=/app/data/catalogue.db
+    volumes:
+      - catalogue_data:/app/data
+    networks:
+      - naturabloom-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  notifications:
+    build: ./notifications
+    container_name: naturabloom-notifications
+    ports:
+      - "5003:5000"
+    environment:
+      - DATABASE_PATH=/app/data/notifications.db
+    volumes:
+      - notifications_data:/app/data
+    networks:
+      - naturabloom-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  commandes:
+    build: ./commandes
+    container_name: naturabloom-commandes
+    ports:
+      - "5002:5000"
+    environment:
+      - DATABASE_PATH=/app/data/commandes.db
+      - CATALOGUE_URL=http://catalogue:5000
+      - NOTIFICATIONS_URL=http://notifications:5000
+    volumes:
+      - commandes_data:/app/data
+    depends_on:
+      catalogue:
+        condition: service_healthy
+      notifications:
+        condition: service_healthy
+    networks:
+      - naturabloom-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+volumes:
+  catalogue_data:
+  commandes_data:
+  notifications_data:
+
+networks:
+  naturabloom-net:
+    driver: bridge
